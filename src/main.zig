@@ -24,6 +24,8 @@ pub fn main(init: std.process.Init) !void {
     // treeSquares = try day3.findSquares(init.io, init.gpa, true);
     // std.debug.print("There are {d} tree squares with rotation\n", .{treeSquares});
 
-    const minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa);
+    var minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, false);
+    std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
+    minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, true);
     std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
 }

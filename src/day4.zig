@@ -26,58 +26,31 @@ const Output = struct {
 
     fn generatePattern(self: *const Output, line: []u8) ![]u8 {
 
-        for (0..line.len) |characterIndex| {
-
-            const pattern = line[0..characterIndex+1];
-            if (try self.checkPermetations(pattern, line)) {
-                std.debug.print("Found a match {s} for {s}\n", .{pattern, line});
-                // try helpers.pause(self.io);
+        var patternLength: usize = 1;
+        while (patternLength < line.len) {
+            const pattern = line[0..patternLength];
+            
+            if (try self.patternMatch(pattern, line)) {
                 return pattern;
             }
+            patternLength += 1;
         }
 
-        return "";
+        return line;
     }
 
-    fn checkPermetations(self: *const Output, pattern: []u8, line: []u8) !bool {
-        var tempPattern = try self.allocator.dupe(u8, pattern);
+    fn patternMatch(self: *const Output, pattern: []u8, line: []u8) !bool {
+        var tempPattern = try self.allocator.alloc(u8, pattern.len);
         defer self.allocator.free(tempPattern);
-
-        const checkLine = try self.allocator.alloc(u8, line.len);
-        defer self.allocator.free(checkLine);
-        self.generateString(tempPattern, checkLine);
-        if (self.findMatchWithReplacement(checkLine, line)) {
-            return true;
+        for (0..tempPattern.len) |i| {
+            tempPattern[i] = '?';
         }
-
-        const characterChoices = "roygbv";
-        const firstReplaceIndex = std.mem.indexOf(u8, tempPattern, "?") orelse return false;
-        for (characterChoices) |choice| {
-            tempPattern[firstReplaceIndex] = choice;
-            // std.debug.print("Trying {s} for {s}\n", .{tempPattern, line});
-            if (try self.checkPermetations(tempPattern, line)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    fn generateString(_: *const Output, pattern: []u8, copyBuffer: []u8) void {
-        
-        var currentSpot: usize = 0;
-        while (currentSpot < copyBuffer.len) {
-            const copyAmount = @min(copyBuffer.len-currentSpot, pattern.len);
-            @memcpy(copyBuffer[currentSpot..][0..copyAmount], pattern[0..copyAmount]);
-            currentSpot += pattern.len;
-        }
-    }
-
-    fn findMatchWithReplacement(_: *const Output, checkLine: []u8, line: []u8) bool {
-        // std.debug.print("Checking if {s} matches {s}\n", .{checkLine, line});
-        for (0..line.len) |index| {
-            if (checkLine[index] != line[index] and line[index] != '?') {
-                return false;
+        for (0..line.len) |checkIndex| {
+            if (tempPattern[checkIndex % tempPattern.len] != line[checkIndex] and line[checkIndex] != '?') {
+                if (tempPattern[checkIndex % tempPattern.len] != '?') {
+                    return false;
+                }
+                tempPattern[checkIndex % tempPattern.len] = line[checkIndex];
             }
         }
 
@@ -97,7 +70,7 @@ const Output = struct {
     }
 };
 
-fn readInput(io: Io, gpa: std.mem.Allocator) !Output {
+fn readInput(io: Io, gpa: std.mem.Allocator, oneBarcode: bool) !Output {
     const file = try Io.Dir.cwd().openFile(io, "inputDay4.txt", .{});
     defer file.close(io);
 
@@ -107,20 +80,33 @@ fn readInput(io: Io, gpa: std.mem.Allocator) !Output {
     var output = Output.init(io, gpa);
 
     var lineNumber: usize = 1;
+    var arrayBuffer = std.ArrayList(u8).empty; 
+    defer arrayBuffer.deinit(gpa); 
+    var writer = Io.Writer.Allocating.init(gpa); 
+    defer writer.deinit();
+
     while (try reader_interface.takeDelimiter('\n')) |line| {
         if (line.len == 0) {
             continue;
         }
 
-        try output.addLine(line, lineNumber);
-        lineNumber += 1;
+        if (oneBarcode) {
+            try writer.writer.print("{s}", .{line});
+        } else {
+            try output.addLine(line, lineNumber);
+            lineNumber += 1;
+        }
     }
 
+    if (oneBarcode) {
+        const finalLine = writer.written();
+        try output.addLine(finalLine, 1);
+    }
     return output;
 }
 
-pub fn getMinimumInstructions(io: Io, gpa: std.mem.Allocator) !usize {
-    var output = try readInput(io, gpa);
+pub fn getMinimumInstructions(io: Io, gpa: std.mem.Allocator, oneBarcode: bool) !usize {
+    var output = try readInput(io, gpa, oneBarcode);
     defer output.deint();
 
     return output.calculateMinimumInstructions();
