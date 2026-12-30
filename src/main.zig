@@ -6,6 +6,7 @@ const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
+const day5 = @import("day5.zig");
 
 pub fn main(init: std.process.Init) !void {
     // Prints to stderr, unbuffered, ignoring potential errors.
@@ -24,8 +25,11 @@ pub fn main(init: std.process.Init) !void {
     // treeSquares = try day3.findSquares(init.io, init.gpa, true);
     // std.debug.print("There are {d} tree squares with rotation\n", .{treeSquares});
 
-    var minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, false);
-    std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
-    minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, true);
-    std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
+    // var minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, false);
+    // std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
+    // minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, true);
+    // std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
+
+    const sum = try day5.sumPossibleValues(init.io, init.gpa);
+    std.debug.print("Sum of all possible values is {d}\n", .{sum});
 }
