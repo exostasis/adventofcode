@@ -1,7 +1,7 @@
 const std = @import("std");
 const Io = std.Io;
 
-const CommandType = enum { Append, Multiply, Divide, Replace, Octal, Backspace, None};
+const CommandType = enum { Append, Multiply, Divide, Replace, Octal, Backspace };
 
 const Command = struct {
     type: CommandType,
@@ -76,7 +76,6 @@ const Command = struct {
             CommandType.Backspace => input / 10,
             CommandType.Replace => self.performReplace(input),
             CommandType.Octal => self.performOctal(input),
-            CommandType.None => 0,
         };
     }
 
@@ -101,7 +100,6 @@ const Command = struct {
             place *= 10;
         }
 
-        std.debug.print("The newNumber is {d} from {d} we replaced {d} with {d}\n", .{newNumber, input, self.operand1.?, self.operand2.?});
         return newNumber;
     }
 
@@ -118,9 +116,13 @@ const Command = struct {
             place *= 10;
         }
 
-        std.debug.print("The newNumber is {d} from {d}\n", .{newNumber, input});
         return newNumber;
     }
+};
+
+const TrackingValue = struct {
+    value: usize,
+    oprationCount: usize,
 };
 
 fn readInput(io: Io, gpa: std.mem.Allocator) !std.ArrayList(Command) {
@@ -144,22 +146,31 @@ fn readInput(io: Io, gpa: std.mem.Allocator) !std.ArrayList(Command) {
         try output.append(gpa, try Command.parseCommand(line));
     }
 
-    try output.append(gpa, .{.type = CommandType.None, .operand1 = null, .operand2 = null});
     return output;
 }
 
-pub fn sumPossibleValues(io: Io, gpa: std.mem.Allocator) !usize {
+pub fn sumPossibleValues(io: Io, gpa: std.mem.Allocator, maxOperations: ?usize) !usize {
     var commands: std.ArrayList(Command) = try readInput(io, gpa);
     defer commands.clearAndFree(gpa);
 
     var seenNumbers = std.AutoHashMap(usize, void).init(gpa);
     defer seenNumbers.clearAndFree();
+    var pendingQueue = std.Deque(TrackingValue).empty;
+    defer pendingQueue.deinit(gpa);
 
-    for (0..commands.items.len-1) |i| {
-        for (0..commands.items.len) |j| {
-            for (0..commands.items.len) |k| {
-                try seenNumbers.put(commands.items[k].performOperation(commands.items[j].performOperation(commands.items[i].performOperation(0))), {});
+    try pendingQueue.pushBack(gpa, .{.value = 0, .oprationCount = 0});
+    while (pendingQueue.popFront()) |trackingValue| {
+        for (commands.items) |command| {
+            const tempTrackValue: TrackingValue = .{
+                .value = command.performOperation(trackingValue.value),
+                .oprationCount = trackingValue.oprationCount + 1
+            };
+            if (seenNumbers.contains(tempTrackValue.value) or (maxOperations != null and tempTrackValue.oprationCount > maxOperations.?) or (maxOperations == null and tempTrackValue.value > 9999)) {
+                continue;
             }
+
+            try seenNumbers.put(tempTrackValue.value, {});
+            try pendingQueue.pushBack(gpa, tempTrackValue);
         }
     }
 

@@ -30,6 +30,8 @@ pub fn main(init: std.process.Init) !void {
     // minimalInstructions = try day4.getMinimumInstructions(init.io, init.gpa, true);
     // std.debug.print("Minimal instructions are {d}\n", .{minimalInstructions});
 
-    const sum = try day5.sumPossibleValues(init.io, init.gpa);
+    var sum = try day5.sumPossibleValues(init.io, init.gpa, 3);
+    std.debug.print("Sum of all possible values for at most 3 operations is {d}\n", .{sum});
+    sum = try day5.sumPossibleValues(init.io, init.gpa, null);
     std.debug.print("Sum of all possible values is {d}\n", .{sum});
 }
